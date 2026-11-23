@@ -1,0 +1,577 @@
+# Lenovo Yoga Tablet 2 1051F — Debian 13 (Trixie) + labwc Setup Guide
+
+Complete instructions to turn a **Lenovo Yoga Tablet 2 1051F** into a fast, touch-only media/browser appliance running **Debian 13 (Trixie) minimal `amd64`** and **`labwc` (Wayland)**, booting directly into a fullscreen-like browser with an oversized touch control bar and an on-screen keyboard.
+
+> **Note:** The custom HTML start page (`startpage/index.html`) with large tiles for Sunrise TV, Zattoo, Prime Video, Amazon Music, ARD Mediathek, ZDF Mediathek, Play SRF, etc. will be added to this repository in the next step.
+
+---
+
+## Hardware & Architecture Overview
+
+| Component | 1051F Specification & Linux Implication |
+|---|---|
+| **CPU** | Intel Atom Z3745 (Bay Trail-T, 4 cores, **64-bit capable**) |
+| **Firmware** | **32-bit UEFI (`IA32`)** — requires `bootia32.efi` on the installer USB and `grub-efi-ia32` on disk |
+| **RAM** | **2 GB soldered LPDDR3** — requires lightweight Wayland (`labwc`) + `zram` swap |
+| **Storage** | **32 GB eMMC** — minimal install, no heavy disk swap, capped journal logs |
+| **Display** | 10.1" IPS **1920×1200** — **1.5× Wayland scaling** gives crisp, finger-friendly 1280×800 logical layout |
+| **GPU / Video** | Intel Gen 7 HD Graphics — hardware H.264 decode requires legacy **`i965-va-driver`** (`LIBVA_DRIVER_NAME=i965`), **not** `intel-media-va-driver` (`iHD`) |
+| **Audio** | Wolfson **WM5102** over SPI + Intel SST (`bytcr-wm5102`) + Broadcom **BCM4324B3** Wi-Fi/BT |
+
+### Why 64-bit (`amd64`) Debian on 32-bit UEFI?
+Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is **64-bit only** on Linux. You must install **Debian `amd64`** booted via a **32-bit UEFI bootloader**.
+
+### What You Need Before Starting
+- A **powered Micro-USB OTG hub** (the 1051F has a single Micro-USB port)
+- A temporary **USB keyboard** (and optionally a USB mouse)
+- A **USB flash drive** (≥ 4 GB)
+- A **paperclip / SIM ejector tool** (for the tiny **Novo** pinhole button next to the Power button)
+- *Optional:* a USB Ethernet adapter (handy during netinst if Wi-Fi needs extra setup, though Debian 13 includes `non-free-firmware`)
+
+---
+
+## Step 1: Create a 32-bit UEFI Bootable USB for Debian 13 (`amd64`)
+
+1. Download the official **Debian 13 (Trixie) `amd64` netinst ISO** (`debian-13.*-amd64-netinst.iso`) from [debian.org](https://www.debian.org/distrib/netinst). Official Debian ISOs already include `non-free-firmware`.
+2. **Do NOT write the USB in raw `dd` mode** if you need to add `bootia32.efi`—an ISO9660 filesystem written with `dd` is read-only. Instead, create a writable **GPT + FAT32** USB stick:
+   - **On Windows (Rufus):** Select your USB drive and the Debian `amd64` netinst ISO, set **Partition scheme** to `GPT`, **Target system** to `UEFI (non CSM)`, **File system** to `FAT32`, and when prompted choose **Write in ISO Image mode** (*not* DD Image mode).
+   - **On Linux:** Format the USB drive with a GPT partition table and one `FAT32` (`EFI System` / `fat32`) partition, then copy/extract the full contents of the ISO onto it (`7z x debian-*.iso -o/mnt/usb`).
+3. Check `\EFI\BOOT\` on the USB drive. You will see `bootx64.efi`. If `bootia32.efi` is **not** already present, add a `bootia32.efi` binary into `\EFI\BOOT\bootia32.efi` alongside `bootx64.efi`.
+   - **Where to get `bootia32.efi`:**
+     - Extract `/EFI/BOOT/BOOTIA32.EFI` from a modern **Fedora `x86_64` ISO** (Fedora includes it out of the box), **or**
+     - On an existing Debian/Ubuntu machine, install `grub-efi-ia32-bin` and build/copy `/usr/lib/grub/i386-efi-signed/gcdia32.efi.signed` (or generate one with `grub-mkimage -O i386-efi`), **or**
+     - Grab a prebuilt Bay Trail `bootia32.efi` from a well-known GitHub repo such as `hirotakaster/baytail-bootia32.efi` or `lamadotcare/bootia32-efi`.
+
+---
+
+## Step 2: UEFI Settings & Minimal Debian 13 Installation
+
+1. **Power off the tablet completely.**
+2. Connect your powered OTG hub with the USB drive and USB keyboard attached.
+3. Press the tiny **Novo pinhole button** next to the power button using a paperclip (or power on while pressing `Fn+F2` / `Fn+F12` on the USB keyboard) to enter UEFI / Boot Menu.
+4. In **UEFI Setup**:
+   - Disable **Secure Boot**.
+   - Disable **Fast Boot** if present, and ensure USB booting is enabled.
+   - Save & exit, then select your USB drive from the Boot Menu.
+5. **Run the Debian Installer** (`Install` or `Graphical install`, 64-bit):
+   - **User account:** Create a regular user named **`tablet`** (all paths below assume `/home/tablet`).
+   - **Partitioning (32 GB eMMC):** Choose **Guided - use entire disk** on the internal eMMC (`mmcblk*`), **or** use manual partitioning to create:
+     1. `512 MB` **EFI System Partition** (FAT32)
+     2. Remainder of disk as **`ext4`** mounted at `/` (skip disk swap or keep it small, e.g. `512 MB`, because **`zram`** will handle swap in RAM without wearing out the eMMC).
+   - **Software selection (`tasksel`):** **Uncheck ALL desktop environments** (`Debian desktop environment`, `GNOME`, etc.). Select **ONLY**:
+     - `SSH server`
+     - `standard system utilities`
+6. Finish the installation and reboot.
+
+### If the Tablet Fails to Boot After Installation (32-bit UEFI / NVRAM Recovery)
+Many Bay Trail tablets have buggy UEFI NVRAM that ignores `efibootmgr` entries, or the installer may not write the fallback `IA32` EFI path. If it boots into a UEFI shell or says no boot device was found:
+
+1. Boot the Debian USB again → **Advanced options → Rescue mode**.
+2. Choose your installed root partition (`/`), mount `/boot/efi` when prompted, and open a shell in the target system.
+3. Install 32-bit GRUB onto the removable/fallback EFI path without touching NVRAM:
+   ```bash
+   apt update
+   apt install -y grub-efi-ia32
+   grub-install --target=i386-efi --removable --no-nvram
+   update-grub
+   exit
+   ```
+4. Reboot—the firmware will now load `/EFI/BOOT/BOOTIA32.EFI` from the internal eMMC automatically.
+
+---
+
+## Step 3: System Tuning (Firmware, Audio, VA-API, `zram`, eMMC Wear)
+
+From here on, it is much easier to run commands from your main computer over SSH:
+```bash
+ssh tablet@<tablet-ip>
+```
+
+### 3.1 Enable `contrib`, `non-free`, and `non-free-firmware`
+Check `/etc/apt/sources.list.d/debian.sources` (or `/etc/apt/sources.list`) and ensure `Components` includes all four components so Broadcom/Intel firmware and optional shader codecs are available:
+```text
+Components: main contrib non-free non-free-firmware
+```
+
+### 3.2 Install Firmware, PipeWire Audio, Bay Trail VA-API & `zram`
+```bash
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y \
+  firmware-linux firmware-brcm80211 firmware-intel-sound \
+  alsa-ucm-conf alsa-utils pipewire-audio wireplumber \
+  i965-va-driver vainfo mesa-va-drivers \
+  systemd-zram-generator \
+  network-manager curl git ca-certificates
+```
+- *Optional:* If `non-free` is enabled, you can also install `i965-va-driver-shaders` for extra VA-API shader support.
+- **Do NOT install `intel-media-va-driver` (`iHD`)**—Bay Trail is Intel Gen 7 and requires `i965-va-driver`.
+
+### 3.3 Configure `zram` Swap (Crucial for 2 GB RAM)
+Create `/etc/systemd/zram-generator.conf`:
+```bash
+sudo tee /etc/systemd/zram-generator.conf >/dev/null <<'EOF'
+[zram0]
+zram-size = ram
+compression-algorithm = zstd
+swap-priority = 100
+EOF
+```
+
+Tune VM/swap parameters for `zram` in `/etc/sysctl.d/99-tablet-zram.conf`:
+```bash
+sudo tee /etc/sysctl.d/99-tablet-zram.conf >/dev/null <<'EOF'
+vm.swappiness = 180
+vm.watermark_boost_factor = 0
+vm.watermark_scale_factor = 125
+vm.page-cluster = 0
+EOF
+```
+
+Apply and verify `zram`:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start systemd-zram-setup@zram0
+sudo sysctl --system
+zramctl
+swapon --show
+```
+
+### 3.4 Force `i965` VA-API & Wayland for Firefox Globally
+Add to `/etc/environment`:
+```bash
+sudo tee -a /etc/environment >/dev/null <<'EOF'
+LIBVA_DRIVER_NAME=i965
+MOZ_ENABLE_WAYLAND=1
+EOF
+```
+
+Verify hardware video decode support (re-login or pass the env var directly):
+```bash
+LIBVA_DRIVER_NAME=i965 vainfo
+```
+Confirm the output loads **`i965_drv_video.so`** and lists **`VAProfileH264... : VAEntrypointVLD`**.
+
+### 3.5 Hardware Permissions & eMMC Wear Reduction
+1. Add `tablet` to hardware groups so `brightnessctl`, audio, and GPU/input access work without `sudo`:
+   ```bash
+   sudo usermod -aG video,audio,input,render tablet
+   ```
+2. Cap systemd journal size on the 32 GB eMMC:
+   ```bash
+   sudo mkdir -p /etc/systemd/journald.conf.d
+   sudo tee /etc/systemd/journald.conf.d/size.conf >/dev/null <<'EOF'
+   [Journal]
+   SystemMaxUse=50M
+   EOF
+   ```
+3. In `/etc/fstab`, consider adding `noatime` to the `/` (`ext4`) mount options to minimize unnecessary flash writes.
+4. *(Optional stability tweak)* If your tablet ever freezes when idle or waking from sleep, edit `/etc/default/grub`, append `intel_idle.max_cstate=1` to `GRUB_CMDLINE_LINUX_DEFAULT`, and run `sudo update-grub`.
+
+---
+
+## Step 4: Install Wayland Stack (`labwc`, `waybar`, `wvkbd`) & Browser
+
+Install the Wayland compositor, panel, on-screen keyboard, and utilities.  
+*(Do **not** install `seatd`—Debian uses `systemd-logind` for `labwc` seat management out of the box.)*
+
+```bash
+sudo apt install -y \
+  labwc waybar wvkbd wtype wlr-randr brightnessctl \
+  swayidle xdg-desktop-portal xdg-desktop-portal-wlr \
+  fonts-noto fonts-noto-color-emoji fonts-font-awesome
+```
+
+Now pick your browser (**Option A: Firefox ESR** is recommended first for best touch scrolling and Bay Trail VA-API; **Option B: Google Chrome** is the best fallback if any Swiss streaming site rejects Firefox's DRM/User-Agent).
+
+### Option A: Firefox ESR (Recommended Default)
+```bash
+sudo apt install -y firefox-esr
+```
+Launch Firefox once inside your Wayland session (Step 5/6) and apply these settings:
+1. **Enable Widevine DRM:** *Settings → General → Digital Rights Management (DRM) Content* → check **Play DRM-controlled content**.
+2. **Enable VA-API & Touch Density (`about:config`):**
+   - `media.ffmpeg.vaapi.enabled` = `true`
+   - `media.hardware-video-decoding.enabled` = `true`
+   - `widget.dmabuf.enabled` = `true`
+   - `browser.uidensity` = `2` *(Touch UI density)*
+   - `toolkit.legacyUserProfileCustomizations.stylesheets` = `true` *(if using `userChrome.css` below)*
+3. **Set Homepage / New Windows & Tabs:** `file:///home/tablet/browserTablet/startpage/index.html`
+4. **Install Extensions:**
+   - **enhanced-h264ify** — open its settings and **block VP9 and AV1** so streams stay on H.264 (hardware-decoded on the Atom Z3745).
+   - **uBlock Origin** — cuts heavy ad/tracker scripts on 2 GB RAM.
+5. *(Optional)* Enlarge toolbar buttons & URL bar for fingers by finding your profile folder in `about:support` (`Profile Directory`) and creating `chrome/userChrome.css`:
+   ```css
+   :root {
+     --toolbarbutton-inner-padding: 10px !important;
+   }
+   #nav-bar .toolbarbutton-1 {
+     min-width: 44px !important;
+     min-height: 44px !important;
+   }
+   #urlbar-container {
+     min-height: 44px !important;
+     font-size: 16px !important;
+   }
+   ```
+
+### Option B: Google Chrome (Best Fallback for Picky Sunrise TV / Zattoo DRM)
+```bash
+curl -LO https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+sudo apt install -y ./google-chrome-stable_current_amd64.deb
+rm google-chrome-stable_current_amd64.deb
+```
+1. Open `chrome://flags/#top-chrome-touch-ui`, set **Touch UI Layout** to **Enabled**, and relaunch.
+2. Set *On startup → Open a specific page* and *Home button* to `file:///home/tablet/browserTablet/startpage/index.html`.
+3. Install **enhanced-h264ify** (block VP9 & AV1) and **uBlock Origin**.
+4. Use the Chrome launch flags in `autostart` (shown in Step 5.3) for Wayland, touch events, and VA-API.
+
+---
+
+## Step 5: Configure `labwc`, Oversized Touch `waybar` & On-Screen Keyboard
+
+Create the config directories as user `tablet`:
+```bash
+mkdir -p ~/.config/labwc ~/.config/waybar
+```
+
+### 5.1 `~/.config/labwc/environment`
+```bash
+cat > ~/.config/labwc/environment <<'EOF'
+LIBVA_DRIVER_NAME=i965
+MOZ_ENABLE_WAYLAND=1
+EOF
+```
+
+### 5.2 `~/.config/labwc/rc.xml`
+This strips window titlebars and maximizes every window (keeping the top touch bar permanently accessible, while HTML5 video fullscreen still covers the entire screen) and adds a couple of fallback keyboard shortcuts for when a USB keyboard is attached:
+```bash
+cat > ~/.config/labwc/rc.xml <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<labwc_config>
+
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+
+  <keyboard>
+    <default />
+    <keybind key="A-F4">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-r">
+      <action name="Reconfigure" />
+    </keybind>
+  </keyboard>
+
+</labwc_config>
+EOF
+```
+
+### 5.3 `~/.config/labwc/autostart`
+Sets **1.5× display scaling** on the internal panel, starts **Waybar**, sets up idle power saving (`swayidle`, which automatically pauses while a Wayland browser plays fullscreen/inhibited video), and launches the browser in a lightweight respawn loop pointing to the local HTML start page:
+
+```bash
+cat > ~/.config/labwc/autostart <<'EOF'
+#!/bin/sh
+
+# 1. Scale the 1920x1200 panel to 1.5x (1280x800 logical) for finger-friendly UI.
+#    Run `wlr-randr` to check your exact output name (usually DSI-1 or eDP-1)
+#    and add `--transform 90|180|270` if the display boots rotated.
+OUTPUT=$(wlr-randr | awk '/^[^ ]/{print $1; exit}')
+if [ -n "$OUTPUT" ]; then
+  wlr-randr --output "$OUTPUT" --scale 1.5
+fi
+
+# 2. Launch oversized touch bar
+waybar >/dev/null 2>&1 &
+
+# 3. Screen dim / DPMS / sleep on idle (automatically inhibited during video playback)
+swayidle -w \
+  timeout 600 'wlopm --off "*" 2>/dev/null || true' \
+  timeout 900 'systemctl suspend' >/dev/null 2>&1 &
+
+# 4. Launch browser pointing to the local HTML start page (respawns if closed)
+START_URL="file:///home/tablet/browserTablet/startpage/index.html"
+
+(
+  while true; do
+    # Default: Firefox ESR on Wayland
+    MOZ_ENABLE_WAYLAND=1 firefox-esr "$START_URL"
+
+    # Alternative: Google Chrome (comment out firefox-esr above and uncomment below)
+    # google-chrome-stable \
+    #   --ozone-platform-hint=wayland \
+    #   --touch-events=enabled \
+    #   --enable-features=VaapiVideoDecoder \
+    #   --use-gl=angle --use-angle=gl \
+    #   "$START_URL"
+
+    sleep 2
+  done
+) >/dev/null 2>&1 &
+EOF
+chmod +x ~/.config/labwc/autostart
+```
+
+### 5.4 `~/.config/waybar/config.jsonc`
+Top-mounted **52 px** touch bar (placed at the top so `wvkbd-mobintl` rising from the bottom never covers your navigation buttons):
+```bash
+cat > ~/.config/waybar/config.jsonc <<'EOF'
+{
+  "layer": "top",
+  "position": "top",
+  "height": 52,
+  "spacing": 6,
+
+  "modules-left": [
+    "custom/home",
+    "custom/back",
+    "custom/reload",
+    "custom/keyboard"
+  ],
+
+  "modules-right": [
+    "custom/vol-down",
+    "pulseaudio",
+    "custom/vol-up",
+    "custom/bright-down",
+    "custom/bright-up",
+    "network",
+    "battery",
+    "clock",
+    "custom/sleep"
+  ],
+
+  "custom/home": {
+    "format": "⌂ Home",
+    "tooltip": false,
+    "on-click": "wtype -M alt -k Home -m alt"
+  },
+  "custom/back": {
+    "format": "◀ Back",
+    "tooltip": false,
+    "on-click": "wtype -M alt -k Left -m alt"
+  },
+  "custom/reload": {
+    "format": "↻",
+    "tooltip": false,
+    "on-click": "wtype -k F5"
+  },
+  "custom/keyboard": {
+    "format": "⌨ Keys",
+    "tooltip": false,
+    "on-click": "sh -c 'pkill -x wvkbd-mobintl || wvkbd-mobintl -L 280 &'"
+  },
+
+  "custom/vol-down": {
+    "format": "🔉−",
+    "tooltip": false,
+    "on-click": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "🔇 Muted",
+    "format-icons": { "default": ["🔈", "🔉", "🔊"] },
+    "tooltip": false,
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "custom/vol-up": {
+    "format": "🔊+",
+    "tooltip": false,
+    "on-click": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"
+  },
+
+  "custom/bright-down": {
+    "format": "☀−",
+    "tooltip": false,
+    "on-click": "brightnessctl set 10%-"
+  },
+  "custom/bright-up": {
+    "format": "☀+",
+    "tooltip": false,
+    "on-click": "brightnessctl set +10%"
+  },
+
+  "network": {
+    "format-wifi": "📶 {signalStrength}%",
+    "format-ethernet": "🖧 LAN",
+    "format-disconnected": "⚠ No Wi-Fi",
+    "tooltip": false
+  },
+  "battery": {
+    "states": { "warning": 25, "critical": 12 },
+    "format": "{icon} {capacity}%",
+    "format-charging": "⚡ {capacity}%",
+    "format-icons": ["🪫", "🔋", "🔋", "🔋", "🔋"],
+    "tooltip": false
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip": false
+  },
+  "custom/sleep": {
+    "format": "⏻ Sleep",
+    "tooltip": false,
+    "on-click": "systemctl suspend"
+  }
+}
+EOF
+```
+
+### 5.5 `~/.config/waybar/style.css`
+```bash
+cat > ~/.config/waybar/style.css <<'EOF'
+* {
+  font-family: "Noto Sans", "Font Awesome 6 Free", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar {
+  background: #14161b;
+  color: #f1f5f9;
+  border-bottom: 1px solid #2a2f3a;
+}
+
+#custom-home,
+#custom-back,
+#custom-reload,
+#custom-keyboard,
+#custom-vol-down,
+#pulseaudio,
+#custom-vol-up,
+#custom-bright-down,
+#custom-bright-up,
+#network,
+#battery,
+#clock,
+#custom-sleep {
+  background: #232833;
+  color: #f1f5f9;
+  padding: 6px 14px;
+  margin: 5px 2px;
+  border-radius: 10px;
+}
+
+#custom-home {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+#custom-keyboard {
+  background: #334155;
+}
+
+#custom-sleep {
+  background: #7f1d1d;
+  color: #fee2e2;
+  margin-right: 6px;
+}
+
+#pulseaudio.muted {
+  background: #475569;
+  color: #cbd5e1;
+}
+
+#battery.warning {
+  background: #b45309;
+  color: #fffbeb;
+}
+
+#battery.critical {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+#network.disconnected {
+  background: #991b1b;
+}
+EOF
+```
+
+---
+
+## Step 6: Boot Directly into `labwc` & Browser (Auto-Login)
+
+### 6.1 Enable TTY1 Auto-Login for User `tablet`
+```bash
+sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
+sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin tablet --noclear %I $TERM
+EOF
+```
+
+### 6.2 Auto-Start `labwc` on TTY1 Login
+Add this to `/home/tablet/.bash_profile`:
+```bash
+cat > ~/.bash_profile <<'EOF'
+[ -f ~/.profile ] && . ~/.profile
+
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec labwc
+fi
+EOF
+```
+
+Reboot to test:
+```bash
+sudo reboot
+```
+
+### Maintenance Access Later
+- **Remote (recommended):** `ssh tablet@<tablet-ip>`
+- **Local:** Plug in a USB keyboard and press **`Ctrl+Alt+F2`** to switch to TTY2 for a text login shell.
+
+---
+
+## Step 7: Syncing This Repository & Start Page (Next Step)
+
+Once we add `startpage/index.html` to this repository, clone it onto the tablet at `/home/tablet/browserTablet`:
+```bash
+cd ~
+git clone <your-repo-url> ~/browserTablet
+```
+*(Or copy the `startpage/` directory over via `scp` / USB drive into `/home/tablet/browserTablet/startpage/`.)*
+
+Whenever you update links or tiles in Git, updating the tablet is simply:
+```bash
+cd ~/browserTablet && git pull
+```
+Then tap **↻ Reload** on the top bar.
+
+---
+
+## Step 8: Lenovo Yoga Tablet 2 1051F Troubleshooting
+
+- **Tablet won't boot after Debian install:**
+  Confirm `/boot/efi/EFI/BOOT/BOOTIA32.EFI` exists. If missing, boot Rescue Mode from USB and re-run:
+  ```bash
+  apt install -y grub-efi-ia32
+  grub-install --target=i386-efi --removable --no-nvram
+  update-grub
+  ```
+- **No sound from internal speakers (`bytcr-wm5102`):**
+  1. Run `aplay -l` and check that `bytcr-wm5102` appears (not just `Dummy Output`).
+  2. Check `/usr/share/alsa/ucm2/Intel/bytcr-wm5102/` exists (from `alsa-ucm-conf`) and inspect kernel logs with `dmesg | grep -iE 'wm5102|arizona|sst'`.
+  3. Run `alsamixer`, press `F6` to select `bytcr-wm5102`, and unmute (`M`) / raise speaker/headphone channels.
+  4. **Bluetooth audio fallback:** If internal speakers still misbehave, Bluetooth headphones/speakers work via PipeWire. If the Broadcom **BCM4324B3** Bluetooth chip fails to initialize, check `dmesg | grep -i brcm`—you may need to copy `BCM4324B3.hcd` into `/usr/lib/firmware/brcm/`.
+- **Screen or touchscreen is rotated wrongly:**
+  1. Check the output name and transform via `wlr-randr` and update `~/.config/labwc/autostart` with `--transform 90`, `180`, `270`, or `normal`.
+  2. If the touch matrix doesn't follow the display rotation automatically, bind the touch device to the output in `~/.config/labwc/rc.xml` inside `<touch deviceName="..." mapToOutput="DSI-1" />`.
+- **Stuttering video or high CPU usage:**
+  1. Run `LIBVA_DRIVER_NAME=i965 vainfo` to confirm `H264` `VAEntrypointVLD` is active.
+  2. In Firefox check `about:support` (*Compositing* = `WebRender`, *Hardware Video Decoding*); in Chrome check `chrome://gpu`.
+  3. Confirm **enhanced-h264ify** is blocking **VP9** and **AV1** (the Z3745 cannot decode VP9/AV1 in hardware).
+- **Widevine DRM error on Sunrise TV / Zattoo / Prime Video:**
+  - In Firefox, confirm *Play DRM-controlled content* is enabled and check `about:addons → Plugins` to verify Widevine CDM finished downloading.
+  - Note that Linux browsers only provide **Widevine L3** (Prime Video caps at SD/720p).
+  - If Sunrise TV or Zattoo rejects Firefox on Linux, switch `autostart` to **`google-chrome-stable`** (Option B). If a portal still rejects Linux solely by User-Agent string, test a Chrome-on-Windows user-agent extension.
+- **Random freezes when idle or resuming from sleep:**
+  Add `intel_idle.max_cstate=1` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, run `sudo update-grub`, and reboot.

@@ -1,0 +1,11 @@
+# OS & Finder / Explorer files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor temporary / swap files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
