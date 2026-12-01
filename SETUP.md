@@ -22,9 +22,9 @@ Complete instructions to turn a **Lenovo Yoga Tablet 2 1051F** into a fast, touc
 Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is **64-bit only** on Linux. You must install **Debian `amd64`** booted via a **32-bit UEFI bootloader**.
 
 ### What You Need Before Starting
-- A **powered Micro-USB OTG hub** (the 1051F has a single Micro-USB port)
+- A **Micro-USB OTG adapter + any standard USB hub** (with the tablet charged to 100%), or a **powered Micro-USB OTG hub** (the 1051F has only a single Micro-USB port)
 - A temporary **USB keyboard** (and optionally a USB mouse)
-- A **USB flash drive** (≥ 4 GB)
+- A **USB flash drive** (≥ 4 GB for a single OS, or ≥ 16 GB for a multi-OS Ventoy stick)
 - A **paperclip / SIM ejector tool** (for the tiny **Novo** pinhole button next to the Power button)
 - *Optional:* a USB Ethernet adapter (handy during netinst if Wi-Fi needs extra setup, though Debian 13 includes `non-free-firmware`)
 
@@ -32,6 +32,29 @@ Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is 
 
 ## Step 1: Create a 32-bit UEFI Bootable USB for Debian 13 (`amd64`)
 
+### Option A (Recommended): Multi-OS Bootable USB with Ventoy (Windows 11)
+**Ventoy** lets you copy multiple OS `.iso` files onto a single USB flash drive and pick which one to boot from a menu at startup. Since v1.0.30+, Ventoy includes **32-bit UEFI (`BOOTIA32.EFI`)** support out of the box, so you do not have to inject `bootia32.efi` manually.
+
+1. Download the latest Windows release (`ventoy-*-windows.zip`) from [ventoy.net](https://www.ventoy.net/en/download.html) (or the official GitHub `ventoy/Ventoy` releases) and extract the ZIP archive.
+2. Plug in your USB flash drive (≥ 16 GB recommended for multiple ISOs) and run **`Ventoy2Disk.exe`** as Administrator.
+3. Before installing, check the top **Option** menu in Ventoy2Disk:
+   - **Option → Partition Style:** select **`GPT`** *(recommended for UEFI; if the tablet's UEFI fails to recognize the drive, re-run with **`MBR`**)*.
+   - **Option → Secure Boot Support:** **uncheck** *(since you will disable Secure Boot in Step 2, leaving this unchecked avoids extra key-enrollment prompts)*.
+4. Select your USB drive under **Device**, click **Install**, and confirm the warning that all data on the USB drive will be erased. Ventoy creates a small hidden `VTOYEFI` FAT partition (containing both `BOOTIA32.EFI` and `BOOTX64.EFI`) and formats the remaining space as a normal `Ventoy` volume.
+5. Download your `.iso` files and **drag-and-drop (copy) them directly onto the `Ventoy` drive** in Windows 11 File Explorer—no extraction needed (avoid spaces or special characters in filenames). Recommended ISOs to put on the stick:
+   - **Debian 13 (`amd64` netinst)** — the target minimal OS (`debian-13.*-amd64-netinst.iso`) from [debian.org](https://www.debian.org/distrib/netinst)
+   - **Fedora Live (`x86_64`)** — handy live environment to test 1051F Wi-Fi, touchscreen, and WM5102 audio before wiping Windows
+   - **Clonezilla Live (`amd64`)** or **GParted Live (`amd64`)** — optional full backup/partitioning of the factory Windows eMMC before installing Linux
+   - **Bliss OS (`x86_64`)** — optional Android-x86 alternative to test
+6. Safely eject the USB drive from Windows 11.
+7. **Selecting an OS on the tablet:** Boot from the USB drive (Step 2) → Ventoy's boot menu appears via 32-bit UEFI → use the arrow keys to highlight an ISO → press **Enter** → choose **Boot in normal mode**.
+
+> **1051F / 32-bit UEFI Caveats with Ventoy:**
+> - Always choose **Boot in normal mode**; Ventoy's **GRUB2 mode** often fails when launching 64-bit Linux ISOs on 32-bit UEFI firmware.
+> - If a specific ISO refuses to boot via Ventoy on the 1051F's finicky Bay Trail UEFI, fall back to **Option B** below.
+> - A **64-bit Windows 11 ISO** cannot boot on the 1051F itself because of its 32-bit UEFI firmware (the tablet can only boot 64-bit Linux ISOs or 32-bit Windows media).
+
+### Option B (Fallback): Single-OS USB for Debian 13 (Rufus / Manual `bootia32.efi`)
 1. Download the official **Debian 13 (Trixie) `amd64` netinst ISO** (`debian-13.*-amd64-netinst.iso`) from [debian.org](https://www.debian.org/distrib/netinst). Official Debian ISOs already include `non-free-firmware`.
 2. **Do NOT write the USB in raw `dd` mode** if you need to add `bootia32.efi`—an ISO9660 filesystem written with `dd` is read-only. Instead, create a writable **GPT + FAT32** USB stick:
    - **On Windows (Rufus):** Select your USB drive and the Debian `amd64` netinst ISO, set **Partition scheme** to `GPT`, **Target system** to `UEFI (non CSM)`, **File system** to `FAT32`, and when prompted choose **Write in ISO Image mode** (*not* DD Image mode).
