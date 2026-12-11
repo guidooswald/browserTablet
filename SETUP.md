@@ -520,7 +520,7 @@ sudo tee /usr/share/firefox-esr/distribution/policies.json >/dev/null <<'EOF'
     "DisplayBookmarksToolbar": "always",
     "Bookmarks": [
       { "Title": "Home", "URL": "file:///home/tablet/browserTablet/startpage/index.html", "Placement": "toolbar" },
-      { "Title": "Zattoo", "URL": "https://zattoo.com/watch", "Placement": "toolbar" },
+      { "Title": "Zattoo", "URL": "https://zattoo.com", "Placement": "toolbar" },
       { "Title": "Sunrise TV", "URL": "https://www.sunrisetv.ch", "Placement": "toolbar" },
       { "Title": "Prime Video", "URL": "https://www.primevideo.com", "Placement": "toolbar" },
       { "Title": "Apple TV", "URL": "https://tv.apple.com", "Placement": "toolbar" },
