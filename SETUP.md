@@ -226,7 +226,22 @@ Launch Firefox once inside your Wayland session (Step 5/6) and apply these setti
    - `widget.dmabuf.enabled` = `true`
    - `browser.uidensity` = `2` *(Touch UI density)*
    - `toolkit.legacyUserProfileCustomizations.stylesheets` = `true` *(if using `userChrome.css` below)*
-3. **Set Homepage / New Windows & Tabs:** `file:///home/tablet/browserTablet/startpage/index.html`
+3. **Set Homepage & Default New Tab Page:**
+   - In *Settings → Home → Homepage and new windows*, set Custom URL to `file:///home/tablet/browserTablet/startpage/index.html`.
+   - Firefox ignores custom `file://` URLs for **New Tabs** in Settings, so configure Firefox AutoConfig to open your start page on every new tab:
+     ```bash
+     sudo tee /usr/lib/firefox-esr/defaults/pref/autoconfig.js >/dev/null <<'EOF'
+     //
+     pref("general.config.filename", "autoconfig.cfg");
+     pref("general.config.obscure_value", 0);
+     pref("general.config.sandbox_enabled", false);
+     EOF
+
+     sudo tee /usr/lib/firefox-esr/autoconfig.cfg >/dev/null <<'EOF'
+     //
+     ChromeUtils.importESModule("resource:///modules/AboutNewTab.sys.mjs").AboutNewTab.newTabURL = "file:///home/tablet/browserTablet/startpage/index.html";
+     EOF
+     ```
 4. **Install Extensions:**
    - **enhanced-h264ify** — open its settings and **block VP9 and AV1** so streams stay on H.264 (hardware-decoded on the Atom Z3745).
    - **uBlock Origin** — cuts heavy ad/tracker scripts on 2 GB RAM.

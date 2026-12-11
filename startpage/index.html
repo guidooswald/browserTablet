@@ -12,7 +12,7 @@
       --border: #283142;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --radius: 22px;
+      --radius: 20px;
     }
 
     * {
@@ -31,12 +31,12 @@
     }
 
     .wrap {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 24px 28px 36px;
+      padding: 16px 24px 20px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 16px;
     }
 
     header {
@@ -44,44 +44,44 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 16px;
-      padding: 4px 4px 8px;
+      padding: 2px 4px 10px;
       border-bottom: 1px solid var(--border);
     }
 
     .title {
-      font-size: 1.5rem;
+      font-size: 1.35rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
     .clock {
-      font-size: 1.35rem;
+      font-size: 1.2rem;
       font-weight: 600;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
 
     .section-label {
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
       color: var(--muted);
-      margin: 0 0 12px 4px;
+      margin: 0 0 10px 4px;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
     }
 
     .tile {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 148px;
-      padding: 20px 22px;
+      min-height: 122px;
+      padding: 16px 18px;
       border-radius: var(--radius);
       background: var(--surface);
       border: 1px solid var(--border);
@@ -108,40 +108,40 @@
     }
 
     .tile-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       background: var(--accent, #3b82f6);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
       font-weight: 800;
-      font-size: 1.15rem;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      font-size: 1.05rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
     }
 
     .tile-icon svg {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       fill: currentColor;
     }
 
     .tile-meta {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      margin-top: 14px;
+      gap: 2px;
+      margin-top: 10px;
     }
 
     .tile-name {
-      font-size: 1.3rem;
+      font-size: 1.18rem;
       font-weight: 700;
       line-height: 1.2;
     }
 
     .tile-sub {
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
@@ -213,32 +213,7 @@
     </section>
 
     <section>
-      <div class="section-label">Music &amp; AI Assistant</div>
-      <div class="grid">
-        <a class="tile music" href="https://music.amazon.com">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
-          </div>
-          <div class="tile-meta">
-            <span class="tile-name">Amazon Music</span>
-            <span class="tile-sub">Music &amp; Podcasts</span>
-          </div>
-        </a>
-
-        <a class="tile gemini" href="https://gemini.google.com">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
-          </div>
-          <div class="tile-meta">
-            <span class="tile-name">Gemini</span>
-            <span class="tile-sub">Google AI Assistant</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section>
-      <div class="section-label">Mediatheken</div>
+      <div class="section-label">Mediatheken, Music &amp; AI</div>
       <div class="grid">
         <a class="tile ard" href="https://www.ardmediathek.de">
           <div class="tile-icon">ARD</div>
@@ -260,7 +235,27 @@
           <div class="tile-icon">SRF</div>
           <div class="tile-meta">
             <span class="tile-name">Play SRF</span>
-            <span class="tile-sub">Schweizer Radio und Fernsehen</span>
+            <span class="tile-sub">SRF Mediathek</span>
+          </div>
+        </a>
+
+        <a class="tile music" href="https://music.amazon.com">
+          <div class="tile-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+          </div>
+          <div class="tile-meta">
+            <span class="tile-name">Amazon Music</span>
+            <span class="tile-sub">Music &amp; Podcasts</span>
+          </div>
+        </a>
+
+        <a class="tile gemini" href="https://gemini.google.com">
+          <div class="tile-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
+          </div>
+          <div class="tile-meta">
+            <span class="tile-name">Gemini</span>
+            <span class="tile-sub">Google AI Assistant</span>
           </div>
         </a>
       </div>
