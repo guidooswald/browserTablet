@@ -462,13 +462,45 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/sleep": {
     "format": "⏻ Off",
     "tooltip": false,
-    "on-click": "wlopm --off '*'"
+    "on-click": "sudo -n /usr/bin/systemctl poweroff"
   }
 }
 EOF
 ```
 
-### 5.5 `~/.config/waybar/style.css`
+### 5.5 Passwordless Shutdown Button (`sudoers`) & Firefox Bookmarks Bar
+Allow the `tablet` user to shut down (or reboot) from Waybar's **`⏻ Off`** button without a password prompt:
+```bash
+echo 'tablet ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot' | sudo tee /etc/sudoers.d/tablet-power >/dev/null
+sudo chmod 0440 /etc/sudoers.d/tablet-power
+```
+
+Show the Firefox Bookmarks Toolbar with all start-page shortcuts directly on the bar via `/usr/share/firefox-esr/distribution/policies.json`:
+```bash
+sudo mkdir -p /usr/share/firefox-esr/distribution
+sudo tee /usr/share/firefox-esr/distribution/policies.json >/dev/null <<'EOF'
+{
+  "policies": {
+    "DisplayBookmarksToolbar": "always",
+    "Bookmarks": [
+      { "Title": "Home", "URL": "file:///home/tablet/browserTablet/startpage/index.html", "Placement": "toolbar" },
+      { "Title": "Zattoo", "URL": "https://zattoo.com/watch", "Placement": "toolbar" },
+      { "Title": "Sunrise TV", "URL": "https://www.sunrisetv.ch", "Placement": "toolbar" },
+      { "Title": "Prime Video", "URL": "https://www.primevideo.com", "Placement": "toolbar" },
+      { "Title": "Apple TV", "URL": "https://tv.apple.com", "Placement": "toolbar" },
+      { "Title": "Disney+", "URL": "https://www.disneyplus.com", "Placement": "toolbar" },
+      { "Title": "ARD", "URL": "https://www.ardmediathek.de", "Placement": "toolbar" },
+      { "Title": "ZDF", "URL": "https://www.zdf.de", "Placement": "toolbar" },
+      { "Title": "Play SRF", "URL": "https://www.srf.ch/play", "Placement": "toolbar" },
+      { "Title": "Amazon Music", "URL": "https://music.amazon.com", "Placement": "toolbar" },
+      { "Title": "Gemini", "URL": "https://gemini.google.com", "Placement": "toolbar" }
+    ]
+  }
+}
+EOF
+```
+
+### 5.6 `~/.config/waybar/style.css`
 ```bash
 cat > ~/.config/waybar/style.css <<'EOF'
 * {
