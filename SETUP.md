@@ -411,7 +411,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/fullscreen": {
     "format": "⛶ Full",
     "tooltip": false,
-    "on-click": "wtype -k F11"
+    "on-click": "sh -c 'sleep 0.1 && wtype -k f'"
   },
   "custom/keyboard": {
     "format": "⌨ Keys",
