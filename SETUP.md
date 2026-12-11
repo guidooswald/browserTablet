@@ -349,6 +349,7 @@ START_URL="file:///home/tablet/browserTablet/startpage/index.html"
       google-chrome-stable \
         --ozone-platform-hint=wayland \
         --touch-events=enabled \
+        --top-chrome-touch-ui=enabled \
         --enable-features=VaapiVideoDecoder \
         --use-gl=angle --use-angle=gl \
         "$START_URL"
@@ -396,7 +397,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/home": {
     "format": "⌂ Home",
     "tooltip": false,
-    "on-click": "sh -c 'if pgrep -x chrome >/dev/null || pgrep -x firefox-esr >/dev/null; then wtype -M alt -k Home -m alt; elif command -v google-chrome-stable >/dev/null; then google-chrome-stable --ozone-platform-hint=wayland --touch-events=enabled --enable-features=VaapiVideoDecoder --use-gl=angle --use-angle=gl file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & else MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & fi'"
+    "on-click": "sh -c 'if pgrep -x chrome >/dev/null || pgrep -x firefox-esr >/dev/null; then wtype -M alt -k Home -m alt; elif command -v google-chrome-stable >/dev/null; then google-chrome-stable --ozone-platform-hint=wayland --touch-events=enabled --top-chrome-touch-ui=enabled --enable-features=VaapiVideoDecoder --use-gl=angle --use-angle=gl file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & else MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & fi'"
   },
   "custom/back": {
     "format": "◀ Back",
