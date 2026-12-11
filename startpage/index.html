@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Media Hub</title>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --surface: #171c26;
+      --surface-hover: #1f2634;
+      --border: #283142;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top right, #162033 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: "Noto Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 28px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 4px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .clock {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 0 0 12px 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 148px;
+      padding: 20px 22px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 88% 14%, var(--accent, #3b82f6) 0%, transparent 58%);
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .tile:active {
+      transform: scale(0.96);
+      background: var(--surface-hover);
+      border-color: var(--accent, #3b82f6);
+    }
+
+    .tile-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--accent, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.15rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .tile-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    .tile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 14px;
+    }
+
+    .tile-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .tile-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Brand accents */
+    .zattoo   { --accent: #fa5400; }
+    .sunrise  { --accent: #e11d48; }
+    .prime    { --accent: #00a8e1; }
+    .appletv  { --accent: #475569; }
+    .disney   { --accent: #1d4ed8; }
+    .music    { --accent: #06b6d4; }
+    .gemini   { --accent: #8b5cf6; }
+    .ard      { --accent: #2563eb; }
+    .zdf      { --accent: #f97316; }
+    .srf      { --accent: #dc2626; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="title">Media &amp; AI</div>
+      <div class="clock" id="clock">--:--</div>
+    </header>
+
+    <section>
+      <div class="section-label">TV &amp; Streaming</div>
+      <div class="grid">
+        <a class="tile zattoo" href="https://zattoo.com/watch">
+          <div class="tile-icon">Z</div>
+          <div class="tile-meta">
+            <span class="tile-name">Zattoo</span>
+            <span class="tile-sub">Live TV &amp; Replay</span>
+          </div>
+        </a>
+
+        <a class="tile sunrise" href="https://www.sunrisetv.ch">
+          <div class="tile-icon">S</div>
+          <div class="tile-meta">
+            <span class="tile-name">Sunrise TV</span>
+            <span class="tile-sub">Live TV &amp; Recordings</span>
+          </div>
+        </a>
+
+        <a class="tile prime" href="https://www.primevideo.com">
+          <div class="tile-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div class="tile-meta">
+            <span class="tile-name">Prime Video</span>
+            <span class="tile-sub">Movies &amp; Series</span>
+          </div>
+        </a>
+
+        <a class="tile appletv" href="https://tv.apple.com">
+          <div class="tile-icon">TV</div>
+          <div class="tile-meta">
+            <span class="tile-name">Apple TV</span>
+            <span class="tile-sub">Apple TV+ &amp; Library</span>
+          </div>
+        </a>
+
+        <a class="tile disney" href="https://www.disneyplus.com">
+          <div class="tile-icon">D+</div>
+          <div class="tile-meta">
+            <span class="tile-name">Disney+</span>
+            <span class="tile-sub">Disney, Pixar, Marvel</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-label">Music &amp; AI Assistant</div>
+      <div class="grid">
+        <a class="tile music" href="https://music.amazon.com">
+          <div class="tile-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+          </div>
+          <div class="tile-meta">
+            <span class="tile-name">Amazon Music</span>
+            <span class="tile-sub">Music &amp; Podcasts</span>
+          </div>
+        </a>
+
+        <a class="tile gemini" href="https://gemini.google.com">
+          <div class="tile-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
+          </div>
+          <div class="tile-meta">
+            <span class="tile-name">Gemini</span>
+            <span class="tile-sub">Google AI Assistant</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-label">Mediatheken</div>
+      <div class="grid">
+        <a class="tile ard" href="https://www.ardmediathek.de">
+          <div class="tile-icon">ARD</div>
+          <div class="tile-meta">
+            <span class="tile-name">ARD Mediathek</span>
+            <span class="tile-sub">Das Erste &amp; Dritte</span>
+          </div>
+        </a>
+
+        <a class="tile zdf" href="https://www.zdf.de">
+          <div class="tile-icon">ZDF</div>
+          <div class="tile-meta">
+            <span class="tile-name">ZDF Mediathek</span>
+            <span class="tile-sub">ZDF, 3sat, arte</span>
+          </div>
+        </a>
+
+        <a class="tile srf" href="https://www.srf.ch/play">
+          <div class="tile-icon">SRF</div>
+          <div class="tile-meta">
+            <span class="tile-name">Play SRF</span>
+            <span class="tile-sub">Schweizer Radio und Fernsehen</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("de-CH", {
+        weekday: "short",
+        day: "numeric",
+        month: "short"
+      });
+      const timeStr = now.toLocaleTimeString("de-CH", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      document.getElementById("clock").textContent = `${dateStr} · ${timeStr}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+  </script>
+</body>
+</html>

@@ -78,7 +78,8 @@ Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is 
    - Press **F10** (or go to **Exit → Exit Saving Changes**) to save and reboot, then re-open the **Novo Menu** (**Power + Volume Up (+)**) and select your USB drive under **Boot Menu**.
    - *(Note: The 1051F's minimal BIOS has no Fast Boot or USB Boot toggle—USB booting is always active.)*
 5. **Run the Debian Installer** (`Install` or `Graphical install`, 64-bit):
-   - **User account:** Create a regular user named **`tablet`** (all paths below assume `/home/tablet`).
+   - **Missing Broadcom Wi-Fi firmware prompt:** When asked for `brcm/brcmfmac43241b4-sdio.LENOVO-60073.*` / `.txt`, select **No** (`Nein`). If Wi-Fi does not appear on the next screen, press `Ctrl+Alt+F2` (`Enter`) to open a shell, copy/link the NVRAM file (`/sys/firmware/efi/efivars/nvram-*` or `"brcmfmac43241b4-sdio.Intel Corp.-VALLEYVIEW C0 PLATFORM.txt"`) to `/lib/firmware/brcm/brcmfmac43241b4-sdio.txt`, run `modprobe -r brcmfmac && modprobe brcmfmac`, and press `Ctrl+Alt+F5` to return to the installer (or finish install via USB Ethernet).
+   - **User account:** Create a regular user named **`tablet`** (all paths below assume `/home/tablet`). *(Tip: leave the **root password blank** so the installer configures `sudo` for `tablet` automatically. If you do set a root password, run `su -`, `apt update && apt install -y sudo`, `usermod -aG sudo tablet`, then log out and back in.)*
    - **Partitioning (32 GB eMMC):** Choose **Guided - use entire disk** on the internal eMMC (`mmcblk*`), **or** use manual partitioning to create:
      1. `512 MB` **EFI System Partition** (FAT32)
      2. Remainder of disk as **`ext4`** mounted at `/` (skip disk swap or keep it small, e.g. `512 MB`, because **`zram`** will handle swap in RAM without wearing out the eMMC).
@@ -110,11 +111,12 @@ From here on, it is much easier to run commands from your main computer over SSH
 ```bash
 ssh tablet@<tablet-ip>
 ```
+*(Optional: install `avahi-daemon` on the tablet—`sudo apt install -y avahi-daemon`—so you can connect via **`ssh tablet@lenovo-yoga-tab.local`** instead of looking up its IP.)*
 
 ### 3.1 Enable `contrib`, `non-free`, and `non-free-firmware`
-Check `/etc/apt/sources.list.d/debian.sources` (or `/etc/apt/sources.list`) and ensure `Components` includes all four components so Broadcom/Intel firmware and optional shader codecs are available:
-```text
-Components: main contrib non-free non-free-firmware
+Check `/etc/apt/sources.list.d/debian.sources` (or `/etc/apt/sources.list`) and ensure `Components` / `deb` lines include all four components (`main contrib non-free non-free-firmware`) so Broadcom/Intel firmware and optional shader codecs are available. For `/etc/apt/sources.list`:
+```bash
+sudo sed -i.bak 's/main non-free-firmware$/main contrib non-free non-free-firmware/' /etc/apt/sources.list
 ```
 
 ### 3.2 Install Firmware, PipeWire Audio, Bay Trail VA-API & `zram`
@@ -151,13 +153,13 @@ vm.page-cluster = 0
 EOF
 ```
 
-Apply and verify `zram`:
+Apply and verify `zram` (on Debian, `zramctl` and `swapon` live in `/usr/sbin`, so use `sudo`):
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl start systemd-zram-setup@zram0
 sudo sysctl --system
-zramctl
-swapon --show
+sudo zramctl
+sudo swapon --show
 ```
 
 ### 3.4 Force `i965` VA-API & Wayland for Firefox Globally
@@ -188,7 +190,12 @@ Confirm the output loads **`i965_drv_video.so`** and lists **`VAProfileH264... :
    SystemMaxUse=50M
    EOF
    ```
-3. In `/etc/fstab`, consider adding `noatime` to the `/` (`ext4`) mount options to minimize unnecessary flash writes.
+3. In `/etc/fstab`, add `noatime` to the `/` (`ext4`) mount options to minimize unnecessary flash writes, then reload systemd and verify:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo mount -o remount /
+   findmnt -no OPTIONS /
+   ```
 4. *(Optional stability tweak)* If your tablet ever freezes when idle or waking from sleep, edit `/etc/default/grub`, append `intel_idle.max_cstate=1` to `GRUB_CMDLINE_LINUX_DEFAULT`, and run `sudo update-grub`.
 
 ---
@@ -311,10 +318,9 @@ fi
 # 2. Launch oversized touch bar
 waybar >/dev/null 2>&1 &
 
-# 3. Screen dim / DPMS / sleep on idle (automatically inhibited during video playback)
+# 3. Screen off on idle (automatically inhibited during video playback; avoid S3 `systemctl suspend` on Bay Trail as it often fails to wake)
 swayidle -w \
-  timeout 600 'wlopm --off "*" 2>/dev/null || true' \
-  timeout 900 'systemctl suspend' >/dev/null 2>&1 &
+  timeout 600 'wlopm --off "*" 2>/dev/null || true' &
 
 # 4. Launch browser pointing to the local HTML start page (respawns if closed)
 START_URL="file:///home/tablet/browserTablet/startpage/index.html"
@@ -555,14 +561,13 @@ sudo reboot
 
 ---
 
-## Step 7: Syncing This Repository & Start Page (Next Step)
+## Step 7: Syncing This Repository & Start Page
 
-Once we add `startpage/index.html` to this repository, clone it onto the tablet at `/home/tablet/browserTablet`:
+Clone this repository onto the tablet at `/home/tablet/browserTablet`:
 ```bash
 cd ~
-git clone <your-repo-url> ~/browserTablet
+git clone https://github.com/guidooswald/browserTablet.git ~/browserTablet
 ```
-*(Or copy the `startpage/` directory over via `scp` / USB drive into `/home/tablet/browserTablet/startpage/`.)*
 
 Whenever you update links or tiles in Git, updating the tablet is simply:
 ```bash
@@ -572,7 +577,49 @@ Then tap **↻ Reload** on the top bar.
 
 ---
 
-## Step 8: Lenovo Yoga Tablet 2 1051F Troubleshooting
+## Step 8: Built-in Speakers (`wm5102` + `gpio-crystalcove`) on Debian 13
+
+Debian 13's stock `6.12` kernel omits the **Wolfson WM5102** (`CONFIG_MFD_ARIZONA_SPI`, `CONFIG_MFD_WM5102`, `CONFIG_SND_SOC_WM5102`, `CONFIG_SND_SOC_INTEL_BYTCR_WM5102_MACH`) and **Crystal Cove PMIC GPIO** (`CONFIG_GPIO_CRYSTAL_COVE` for `INT33FD:00`), leaving PipeWire on `Dummy Output` (`Schein-Ausgabe`).  
+*(Note: Do **not** switch to Liquorix `7.3.8`—its `arizona_spi`/`arizona_ldo1` probe deadlocks on Bay Trail with a `udev-worker` soft lockup.)*
+
+Instead, build the 9 missing `.ko` modules against your exact running `linux-headers-$(uname -r)` + `linux-source-6.12` (either on a fast x86_64 PC/WSL2 chroot or directly on the tablet) and install them under `updates/`:
+
+1. **Modules to compile from Debian `linux-source-6.12`:**
+   - `drivers/gpio/gpio-crystalcove.ko` and `drivers/gpio/gpio-arizona.ko`
+   - `drivers/mfd/arizona.ko` (compiled with `-DCONFIG_MFD_WM5102=1` including `arizona-core.o`, `arizona-irq.o`, `wm5102-tables.o`) and `drivers/mfd/arizona-spi.ko`
+   - `drivers/regulator/arizona-ldo1.ko` and `drivers/regulator/arizona-micsupp.ko`
+   - `sound/soc/codecs/snd-soc-arizona.ko` and `sound/soc/codecs/snd-soc-wm5102.ko`
+   - `sound/soc/intel/boards/snd-soc-sst-bytcr-wm5102.ko`
+
+2. **Install & enforce safe load order** (loading `gpio-crystalcove` and `arizona-ldo1` before `arizona-spi` prevents probe deferral/deadlocks):
+   ```bash
+   sudo mkdir -p /lib/modules/$(uname -r)/updates/wm5102
+   sudo cp ~/wm5102-modules/*.ko /lib/modules/$(uname -r)/updates/wm5102/
+   sudo depmod -a
+
+   sudo tee /etc/modprobe.d/wm5102.conf >/dev/null <<'EOF'
+   softdep arizona_spi pre: gpio_crystalcove arizona arizona_ldo1 arizona_micsupp gpio_arizona snd_soc_arizona snd_soc_wm5102 snd_soc_sst_bytcr_wm5102
+   EOF
+
+   sudo tee /etc/modules-load.d/wm5102.conf >/dev/null <<'EOF'
+   gpio-crystalcove
+   arizona
+   arizona-ldo1
+   arizona-micsupp
+   gpio-arizona
+   snd-soc-arizona
+   snd-soc-wm5102
+   snd-soc-sst-bytcr-wm5102
+   arizona-spi
+   EOF
+
+   sudo apt-mark hold linux-image-amd64
+   ```
+   After rebooting, `aplay -l` lists `bytcr-wm5102` and PipeWire defaults to `Internes Audio Speakers`.
+
+---
+
+## Step 9: Lenovo Yoga Tablet 2 1051F Troubleshooting
 
 - **Tablet won't boot after Debian install:**
   Confirm `/boot/efi/EFI/BOOT/BOOTIA32.EFI` exists. If missing, boot Rescue Mode from USB and re-run:
