@@ -345,16 +345,16 @@ START_URL="file:///home/tablet/browserTablet/startpage/index.html"
   flock -n 9 || exit 0
 
   while true; do
-    # Default: Firefox ESR on Wayland
-    MOZ_ENABLE_WAYLAND=1 firefox-esr "$START_URL"
-
-    # Alternative: Google Chrome (comment out firefox-esr above and uncomment below)
-    # google-chrome-stable \
-    #   --ozone-platform-hint=wayland \
-    #   --touch-events=enabled \
-    #   --enable-features=VaapiVideoDecoder \
-    #   --use-gl=angle --use-angle=gl \
-    #   "$START_URL"
+    if command -v google-chrome-stable >/dev/null 2>&1; then
+      google-chrome-stable \
+        --ozone-platform-hint=wayland \
+        --touch-events=enabled \
+        --enable-features=VaapiVideoDecoder \
+        --use-gl=angle --use-angle=gl \
+        "$START_URL"
+    else
+      MOZ_ENABLE_WAYLAND=1 firefox-esr "$START_URL"
+    fi
 
     sleep 2
   done
@@ -396,7 +396,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/home": {
     "format": "⌂ Home",
     "tooltip": false,
-    "on-click": "sh -c 'pgrep -x firefox-esr >/dev/null && wtype -M alt -k Home -m alt || (MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 &)'"
+    "on-click": "sh -c 'if pgrep -x chrome >/dev/null || pgrep -x firefox-esr >/dev/null; then wtype -M alt -k Home -m alt; elif command -v google-chrome-stable >/dev/null; then google-chrome-stable --ozone-platform-hint=wayland --touch-events=enabled --enable-features=VaapiVideoDecoder --use-gl=angle --use-angle=gl file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & else MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & fi'"
   },
   "custom/back": {
     "format": "◀ Back",
