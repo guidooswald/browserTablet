@@ -683,6 +683,18 @@ Instead, build the 9 missing `.ko` modules against your exact running `linux-hea
   2. Check `/usr/share/alsa/ucm2/Intel/bytcr-wm5102/` exists (from `alsa-ucm-conf`) and inspect kernel logs with `dmesg | grep -iE 'wm5102|arizona|sst'`.
   3. Run `alsamixer`, press `F6` to select `bytcr-wm5102`, and unmute (`M`) / raise speaker/headphone channels.
   4. **Bluetooth audio fallback:** If internal speakers still misbehave, Bluetooth headphones/speakers work via PipeWire. If the Broadcom **BCM4324B3** Bluetooth chip fails to initialize, check `dmesg | grep -i brcm`—you may need to copy `BCM4324B3.hcd` into `/usr/lib/firmware/brcm/`.
+- **Bluetooth devices disappear or won't reconnect after reboot:**
+  The Broadcom Bluetooth controller on the 1051F randomizes the first two bytes of its MAC address on each boot (`XX:XX:F9:0C:4C:FB`), so BlueZ creates a new empty `/var/lib/bluetooth/<MAC>/` directory and speakers reject reconnection. Pin a static MAC address before `bluetoothd` starts:
+  ```bash
+  sudo mkdir -p /etc/systemd/system/bluetooth.service.d
+  sudo tee /etc/systemd/system/bluetooth.service.d/static-mac.conf >/dev/null <<'EOF'
+  [Service]
+  ExecStartPre=-/usr/bin/btmgmt --index 0 power off
+  ExecStartPre=/usr/bin/btmgmt --index 0 public-addr 7E:20:F9:0C:4C:FB
+  EOF
+  sudo systemctl daemon-reload
+  sudo systemctl restart bluetooth
+  ```
 - **Screen or touchscreen is rotated wrongly:**
   1. Check the output name and transform via `wlr-randr` and update `~/.config/labwc/autostart` with `--transform 90`, `180`, `270`, or `normal`.
   2. If the touch matrix doesn't follow the display rotation automatically, bind the touch device to the output in `~/.config/labwc/rc.xml` inside `<touch deviceName="..." mapToOutput="DSI-1" />`.
