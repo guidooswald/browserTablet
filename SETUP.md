@@ -377,6 +377,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "custom/home",
     "custom/back",
     "custom/reload",
+    "custom/fullscreen",
     "custom/keyboard"
   ],
 
@@ -406,6 +407,11 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "format": "↻",
     "tooltip": false,
     "on-click": "wtype -k F5"
+  },
+  "custom/fullscreen": {
+    "format": "⛶ Full",
+    "tooltip": false,
+    "on-click": "wtype -k F11"
   },
   "custom/keyboard": {
     "format": "⌨ Keys",
@@ -521,6 +527,7 @@ window#waybar {
 #custom-home,
 #custom-back,
 #custom-reload,
+#custom-fullscreen,
 #custom-keyboard,
 #custom-vol-down,
 #pulseaudio,
