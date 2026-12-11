@@ -270,6 +270,34 @@ rm google-chrome-stable_current_amd64.deb
 2. Set *On startup → Open a specific page* and *Home button* to `file:///home/tablet/browserTablet/startpage/index.html`.
 3. Install **enhanced-h264ify** (block VP9 & AV1) and **uBlock Origin**.
 4. Use the Chrome launch flags in `autostart` (shown in Step 5.3) for Wayland, touch events, and VA-API.
+5. Optional Chrome Enterprise Policy (`/etc/opt/chrome/policies/managed/tablet.json`) so you can sign in with your Google Account and sync **Passwords** while blocking sync for settings, extensions, bookmarks, themes, and tabs:
+   ```bash
+   sudo mkdir -p /etc/opt/chrome/policies/managed
+   sudo tee /etc/opt/chrome/policies/managed/tablet.json >/dev/null <<'EOF'
+   {
+     "HomepageLocation": "file:///home/tablet/browserTablet/startpage/index.html",
+     "HomepageIsNewTabPage": false,
+     "NewTabPageLocation": "file:///home/tablet/browserTablet/startpage/index.html",
+     "ShowHomeButton": true,
+     "BookmarkBarEnabled": true,
+     "RestoreOnStartup": 4,
+     "RestoreOnStartupURLs": [
+       "file:///home/tablet/browserTablet/startpage/index.html"
+     ],
+     "SyncTypesListDisabled": [
+       "apps",
+       "bookmarks",
+       "extensions",
+       "preferences",
+       "readingList",
+       "tabs",
+       "themes",
+       "typedUrls",
+       "wifiConfigurations"
+     ]
+   }
+   EOF
+   ```
 
 ---
 
