@@ -25,7 +25,6 @@ Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is 
 - A **Micro-USB OTG adapter + any standard USB hub** (with the tablet charged to 100%), or a **powered Micro-USB OTG hub** (the 1051F has only a single Micro-USB port)
 - A temporary **USB keyboard** (and optionally a USB mouse)
 - A **USB flash drive** (≥ 4 GB for a single OS, or ≥ 16 GB for a multi-OS Ventoy stick)
-- A **paperclip / SIM ejector tool** (for the tiny **Novo** pinhole button next to the Power button)
 - *Optional:* a USB Ethernet adapter (handy during netinst if Wi-Fi needs extra setup, though Debian 13 includes `non-free-firmware`)
 
 ---
@@ -71,7 +70,9 @@ Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is 
 
 1. **Power off the tablet completely.**
 2. Connect your powered OTG hub with the USB drive and USB keyboard attached.
-3. Press the tiny **Novo pinhole button** next to the power button using a paperclip (or power on while pressing `Fn+F2` / `Fn+F12` on the USB keyboard) to enter UEFI / Boot Menu.
+3. Enter the **Novo Menu** (UEFI / Boot Menu) using either method:
+   - **Cold boot:** Press and hold **Power + Volume Up (+)** simultaneously until the Lenovo logo / Novo Menu appears (use Volume Up/Down to highlight, Power or USB keyboard to select **BIOS Setup** or **Boot Menu**).
+   - **From Windows:** Go to **Settings → Update & Security → Recovery → Advanced startup → Restart now**, then **Troubleshoot → Advanced options → UEFI Firmware Settings → Restart**.
 4. In **UEFI Setup**:
    - Disable **Secure Boot**.
    - Disable **Fast Boot** if present, and ensure USB booting is enabled.
