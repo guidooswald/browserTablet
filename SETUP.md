@@ -279,7 +279,6 @@ rm google-chrome-stable_current_amd64.deb
      "HomepageIsNewTabPage": false,
      "NewTabPageLocation": "file:///home/tablet/browserTablet/startpage/index.html",
      "ShowHomeButton": true,
-     "BookmarkBarEnabled": true,
      "RestoreOnStartup": 4,
      "RestoreOnStartupURLs": [
        "file:///home/tablet/browserTablet/startpage/index.html"
