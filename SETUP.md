@@ -682,7 +682,12 @@ Instead, build the 9 missing `.ko` modules against your exact running `linux-hea
   1. Run `aplay -l` and check that `bytcr-wm5102` appears (not just `Dummy Output`).
   2. Check `/usr/share/alsa/ucm2/Intel/bytcr-wm5102/` exists (from `alsa-ucm-conf`) and inspect kernel logs with `dmesg | grep -iE 'wm5102|arizona|sst'`.
   3. Run `alsamixer`, press `F6` to select `bytcr-wm5102`, and unmute (`M`) / raise speaker/headphone channels.
-  4. **Bluetooth audio fallback:** If internal speakers still misbehave, Bluetooth headphones/speakers work via PipeWire. If the Broadcom **BCM4324B3** Bluetooth chip fails to initialize, check `dmesg | grep -i brcm`—you may need to copy `BCM4324B3.hcd` into `/usr/lib/firmware/brcm/`.
+  4. **Bluetooth audio fallback & missing `BCM4324B3.hcd` firmware:** If internal speakers still misbehave, Bluetooth headphones/speakers work via PipeWire. On the 1051F, the Broadcom **BCM4324B3** Bluetooth chip reports `failed to load brcm/BCM4324B3.hcd` in `dmesg` unless you install the patch file:
+     ```bash
+     sudo wget -O /usr/lib/firmware/brcm/BCM4324B3.hcd \
+       https://github.com/Asus-T100/firmware/raw/master/brcm/BCM4324B3.hcd
+     sudo reboot
+     ```
 - **Screen or touchscreen is rotated wrongly:**
   1. Check the output name and transform via `wlr-randr` and update `~/.config/labwc/autostart` with `--transform 90`, `180`, `270`, or `normal`.
   2. If the touch matrix doesn't follow the display rotation automatically, bind the touch device to the output in `~/.config/labwc/rc.xml` inside `<touch deviceName="..." mapToOutput="DSI-1" />`.
