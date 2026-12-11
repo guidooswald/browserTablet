@@ -73,10 +73,10 @@ Widevine DRM (required by **Prime Video, Sunrise TV, Zattoo, Amazon Music**) is 
 3. Enter the **Novo Menu** (UEFI / Boot Menu) using either method:
    - **Cold boot:** Press and hold **Power + Volume Up (+)** simultaneously until the Lenovo logo / Novo Menu appears (use Volume Up/Down to highlight, Power or USB keyboard to select **BIOS Setup** or **Boot Menu**).
    - **From Windows:** Go to **Settings → Update & Security → Recovery → Advanced startup → Restart now**, then **Troubleshoot → Advanced options → UEFI Firmware Settings → Restart**.
-4. In **UEFI Setup**:
-   - Disable **Secure Boot**.
-   - Disable **Fast Boot** if present, and ensure USB booting is enabled.
-   - Save & exit, then select your USB drive from the Boot Menu.
+4. In **BIOS Setup** (`Configuration` tab):
+   - Set **Secure Boot** to **Off** (`Secure Boot Status` will update after you save and reboot).
+   - Press **F10** (or go to **Exit → Exit Saving Changes**) to save and reboot, then re-open the **Novo Menu** (**Power + Volume Up (+)**) and select your USB drive under **Boot Menu**.
+   - *(Note: The 1051F's minimal BIOS has no Fast Boot or USB Boot toggle—USB booting is always active.)*
 5. **Run the Debian Installer** (`Install` or `Graphical install`, 64-bit):
    - **User account:** Create a regular user named **`tablet`** (all paths below assume `/home/tablet`).
    - **Partitioning (32 GB eMMC):** Choose **Guided - use entire disk** on the internal eMMC (`mmcblk*`), **or** use manual partitioning to create:
