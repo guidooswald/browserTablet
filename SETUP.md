@@ -330,17 +330,20 @@ if [ -n "$OUTPUT" ]; then
   wlr-randr --output "$OUTPUT" --scale 1.5
 fi
 
-# 2. Launch oversized touch bar
-waybar >/dev/null 2>&1 &
+# 2. Launch oversized touch bar (avoid duplicates if autostart is re-run)
+pgrep -x waybar >/dev/null || waybar >/dev/null 2>&1 &
 
 # 3. Screen off on idle (automatically inhibited during video playback; avoid S3 `systemctl suspend` on Bay Trail as it often fails to wake)
-swayidle -w \
+pgrep -x swayidle >/dev/null || swayidle -w \
   timeout 600 'wlopm --off "*" 2>/dev/null || true' &
 
-# 4. Launch browser pointing to the local HTML start page (respawns if closed)
+# 4. Launch browser pointing to the local HTML start page (respawns if closed; flock prevents duplicate loops)
 START_URL="file:///home/tablet/browserTablet/startpage/index.html"
 
 (
+  exec 9>/tmp/tablet-browser-loop.lock
+  flock -n 9 || exit 0
+
   while true; do
     # Default: Firefox ESR on Wayland
     MOZ_ENABLE_WAYLAND=1 firefox-esr "$START_URL"
@@ -392,7 +395,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/home": {
     "format": "⌂ Home",
     "tooltip": false,
-    "on-click": "wtype -M alt -k Home -m alt"
+    "on-click": "sh -c 'pgrep -x firefox-esr >/dev/null && wtype -M alt -k Home -m alt || (MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 &)'"
   },
   "custom/back": {
     "format": "◀ Back",
@@ -457,9 +460,9 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "tooltip": false
   },
   "custom/sleep": {
-    "format": "⏻ Sleep",
+    "format": "⏻ Off",
     "tooltip": false,
-    "on-click": "systemctl suspend"
+    "on-click": "wlopm --off '*'"
   }
 }
 EOF
