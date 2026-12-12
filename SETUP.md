@@ -413,6 +413,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
 
   "modules-right": [
     "cpu",
+    "custom/bt",
     "custom/vol-down",
     "pulseaudio",
     "custom/vol-up",
@@ -456,6 +457,14 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "states": { "warning": 60, "critical": 85 },
     "tooltip": false,
     "on-click": "/home/tablet/.local/bin/open-logs"
+  },
+  "custom/bt": {
+    "exec": "/home/tablet/.local/bin/bt-status",
+    "return-type": "json",
+    "interval": 4,
+    "signal": 9,
+    "tooltip": false,
+    "on-click": "/home/tablet/.local/bin/bt-connect"
   },
 
   "custom/vol-down": {
@@ -570,6 +579,7 @@ window#waybar {
 #custom-fullscreen,
 #custom-keyboard,
 #cpu,
+#custom-bt,
 #custom-vol-down,
 #pulseaudio,
 #custom-vol-up,
@@ -581,7 +591,7 @@ window#waybar {
 #custom-sleep {
   background: #232833;
   color: #f1f5f9;
-  padding: 6px 14px;
+  padding: 6px 10px;
   margin: 5px 2px;
   border-radius: 10px;
 }
@@ -627,6 +637,11 @@ window#waybar {
 
 #cpu.critical {
   background: #b91c1c;
+  color: #ffffff;
+}
+
+#custom-bt.connected {
+  background: #2563eb;
   color: #ffffff;
 }
 EOF
