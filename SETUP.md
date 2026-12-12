@@ -413,7 +413,6 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
 
   "modules-right": [
     "cpu",
-    "custom/logs",
     "custom/vol-down",
     "pulseaudio",
     "custom/vol-up",
@@ -455,11 +454,6 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "interval": 2,
     "format": "CPU {usage}%",
     "states": { "warning": 60, "critical": 85 },
-    "tooltip": false,
-    "on-click": "/home/tablet/.local/bin/open-logs"
-  },
-  "custom/logs": {
-    "format": "Logs",
     "tooltip": false,
     "on-click": "/home/tablet/.local/bin/open-logs"
   },
@@ -576,7 +570,6 @@ window#waybar {
 #custom-fullscreen,
 #custom-keyboard,
 #cpu,
-#custom-logs,
 #custom-vol-down,
 #pulseaudio,
 #custom-vol-up,
