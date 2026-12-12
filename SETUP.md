@@ -412,6 +412,8 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   ],
 
   "modules-right": [
+    "cpu",
+    "custom/logs",
     "custom/vol-down",
     "pulseaudio",
     "custom/vol-up",
@@ -447,6 +449,19 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
     "format": "⌨ Keys",
     "tooltip": false,
     "on-click": "sh -c 'pkill -x wvkbd-mobintl || wvkbd-mobintl -L 280 &'"
+  },
+
+  "cpu": {
+    "interval": 2,
+    "format": "CPU {usage}%",
+    "states": { "warning": 60, "critical": 85 },
+    "tooltip": false,
+    "on-click": "/home/tablet/.local/bin/open-logs"
+  },
+  "custom/logs": {
+    "format": "Logs",
+    "tooltip": false,
+    "on-click": "/home/tablet/.local/bin/open-logs"
   },
 
   "custom/vol-down": {
@@ -505,10 +520,11 @@ EOF
 ```
 
 ### 5.5 Passwordless Shutdown Button (`sudoers`) & Firefox Bookmarks Bar
-Allow the `tablet` user to shut down (or reboot) from Waybar's **`⏻ Off`** button without a password prompt:
+Allow the `tablet` user to shut down (or reboot) from Waybar's **`⏻ Off`** button without a password prompt, and read full system/shutdown logs in the **Logs** viewer without `sudo`:
 ```bash
 echo 'tablet ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot' | sudo tee /etc/sudoers.d/tablet-power >/dev/null
 sudo chmod 0440 /etc/sudoers.d/tablet-power
+sudo usermod -aG adm,systemd-journal tablet
 ```
 
 Show the Firefox Bookmarks Toolbar with all start-page shortcuts directly on the bar via `/usr/share/firefox-esr/distribution/policies.json`:
@@ -559,6 +575,8 @@ window#waybar {
 #custom-reload,
 #custom-fullscreen,
 #custom-keyboard,
+#cpu,
+#custom-logs,
 #custom-vol-down,
 #pulseaudio,
 #custom-vol-up,
@@ -607,6 +625,16 @@ window#waybar {
 
 #network.disconnected {
   background: #991b1b;
+}
+
+#cpu.warning {
+  background: #b45309;
+  color: #fffbeb;
+}
+
+#cpu.critical {
+  background: #b91c1c;
+  color: #ffffff;
 }
 EOF
 ```
