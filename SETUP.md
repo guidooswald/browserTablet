@@ -197,6 +197,19 @@ Confirm the output loads **`i965_drv_video.so`** and lists **`VAProfileH264... :
    findmnt -no OPTIONS /
    ```
 4. *(Optional stability tweak)* If your tablet ever freezes when idle or waking from sleep, edit `/etc/default/grub`, append `intel_idle.max_cstate=1` to `GRUB_CMDLINE_LINUX_DEFAULT`, and run `sudo update-grub`.
+5. **Disable Wi-Fi power saving** (prevents latency spikes and audio/video dropouts on `brcmfmac` / BCM43241B4, especially on distant APs):
+   ```bash
+   sudo tee /etc/network/if-up.d/wifi-no-powersave >/dev/null <<'EOF'
+   #!/bin/sh
+   if [ "$IFACE" = "wlan0" ]; then
+     /usr/sbin/iw dev wlan0 set power_save off || true
+   fi
+   EOF
+   sudo chmod +x /etc/network/if-up.d/wifi-no-powersave
+   sudo /usr/sbin/iw dev wlan0 set power_save off
+   /usr/sbin/iw dev wlan0 get power_save
+   ```
+   *(If you use NetworkManager instead of `ifupdown`, set `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf`.)*
 
 ---
 
