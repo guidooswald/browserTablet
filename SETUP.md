@@ -220,7 +220,7 @@ Install the Wayland compositor, panel, on-screen keyboard, and utilities.
 
 ```bash
 sudo apt install -y \
-  labwc waybar wvkbd wtype wlr-randr brightnessctl \
+  labwc waybar foot wvkbd wtype wlr-randr brightnessctl \
   swayidle xdg-desktop-portal xdg-desktop-portal-wlr \
   fonts-noto fonts-noto-color-emoji fonts-font-awesome
 ```
@@ -524,7 +524,8 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   },
   "clock": {
     "format": "{:%H:%M}",
-    "tooltip": false
+    "tooltip": false,
+    "on-click": "/home/tablet/.local/bin/system-update"
   },
   "custom/sleep": {
     "format": "⏻ Off",
@@ -535,12 +536,43 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
 EOF
 ```
 
-### 5.5 Passwordless Shutdown Button (`sudoers`) & Firefox Bookmarks Bar
-Allow the `tablet` user to shut down (or reboot) from Waybar's **`⏻ Off`** button without a password prompt, and read full system/shutdown logs in the **Logs** viewer without `sudo`:
+### 5.5 Passwordless Shutdown & Update (`sudoers`) & Firefox Bookmarks Bar
+Allow the `tablet` user to shut down (or reboot) from Waybar's **`⏻ Off`** button without a password prompt, read full system/shutdown logs in the **Logs** viewer without `sudo`, and run a visible `apt-get` update in `foot` by tapping the **clock** in Waybar:
 ```bash
 echo 'tablet ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot' | sudo tee /etc/sudoers.d/tablet-power >/dev/null
 sudo chmod 0440 /etc/sudoers.d/tablet-power
+echo 'tablet ALL=(root) NOPASSWD: SETENV: /usr/bin/apt-get' | sudo tee /etc/sudoers.d/tablet-update >/dev/null
+sudo chmod 0440 /etc/sudoers.d/tablet-update
 sudo usermod -aG adm,systemd-journal tablet
+
+mkdir -p ~/.local/bin
+cat > ~/.local/bin/system-update <<'EOF'
+#!/bin/sh
+exec 9>/tmp/tablet-update.lock
+flock -n 9 || exit 0
+
+exec foot -f "monospace:size=14" -T "System Update" sh -c '
+  set -u
+  echo "=== Checking for updates ==="
+  sudo -n /usr/bin/apt-get update
+  echo ""
+  echo "=== Upgrading packages (kernel held) ==="
+  sudo -n DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold" \
+    full-upgrade
+  rc=$?
+  echo ""
+  if [ "$rc" -eq 0 ]; then
+    echo "=== Update complete! Closing in 10 seconds... ==="
+  else
+    echo "=== Update failed (exit $rc). Closing in 20 seconds... ==="
+    sleep 10
+  fi
+  sleep 10
+'
+EOF
+chmod +x ~/.local/bin/system-update
 ```
 
 Show the Firefox Bookmarks Toolbar with all start-page shortcuts directly on the bar via `/usr/share/firefox-esr/distribution/policies.json`:
