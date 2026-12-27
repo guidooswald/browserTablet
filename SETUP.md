@@ -466,7 +466,8 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
 
   "cpu": {
     "interval": 2,
-    "format": "CPU {usage}%",
+    "format": "CPU {usage}% {icon0}{icon1}{icon2}{icon3}",
+    "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
     "states": { "warning": 60, "critical": 85 },
     "tooltip": false,
     "on-click": "/home/tablet/.local/bin/open-logs"
