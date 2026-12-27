@@ -258,18 +258,25 @@ Launch Firefox once inside your Wayland session (Step 5/6) and apply these setti
 4. **Install Extensions:**
    - **enhanced-h264ify** — open its settings and **block VP9 and AV1** so streams stay on H.264 (hardware-decoded on the Atom Z3745).
    - **uBlock Origin** — cuts heavy ad/tracker scripts on 2 GB RAM.
-5. *(Optional)* Enlarge toolbar buttons & URL bar for fingers by finding your profile folder in `about:support` (`Profile Directory`) and creating `chrome/userChrome.css`:
+5. *(Optional)* Maximize video space with a **single-row minimal UI** (`chrome/userChrome.css` in `~/.mozilla/firefox/<profile>/`) combining tabs and a compact URL bar onto one 40 px row while hiding redundant buttons already provided by Waybar:
    ```css
-   :root {
-     --toolbarbutton-inner-padding: 10px !important;
+   #PersonalToolbar, #firefox-view-button, #alltabs-button,
+   .titlebar-buttonbox-container, .titlebar-spacer,
+   #back-button, #forward-button, #reload-button, #stop-button,
+   #home-button, #fxa-toolbar-menu-button, #unified-extensions-button,
+   #library-button, #sidebar-button, #page-action-buttons {
+     display: none !important;
    }
-   #nav-bar .toolbarbutton-1 {
-     min-width: 44px !important;
-     min-height: 44px !important;
+   #navigator-toolbox {
+     display: flex !important; flex-direction: row !important; align-items: center !important;
+     height: 40px !important; min-height: 40px !important; max-height: 40px !important;
    }
-   #urlbar-container {
-     min-height: 44px !important;
-     font-size: 16px !important;
+   #titlebar { flex: 1 1 auto !important; min-width: 0 !important; height: 40px !important; }
+   #TabsToolbar { height: 40px !important; min-height: 40px !important; }
+   .tabbrowser-tab { min-height: 36px !important; max-height: 38px !important; }
+   #nav-bar {
+     flex: 0 0 300px !important; width: 300px !important; max-width: 300px !important;
+     height: 40px !important; min-height: 40px !important; border: none !important; background: transparent !important;
    }
    ```
 
@@ -388,7 +395,9 @@ START_URL="file:///home/tablet/browserTablet/startpage/index.html"
   flock -n 9 || exit 0
 
   while true; do
-    if command -v google-chrome-stable >/dev/null 2>&1; then
+    if command -v firefox-esr >/dev/null 2>&1; then
+      MOZ_ENABLE_WAYLAND=1 firefox-esr -P tablet "$START_URL"
+    elif command -v google-chrome-stable >/dev/null 2>&1; then
       google-chrome-stable \
         --user-data-dir=/home/tablet/.config/google-chrome-tablet \
         --ozone-platform-hint=wayland \
@@ -398,8 +407,6 @@ START_URL="file:///home/tablet/browserTablet/startpage/index.html"
         --enable-features=VaapiVideoDecoder,AcceleratedVideoDecodeLinuxGL,VaapiIgnoreDriverChecks \
         --use-gl=angle --use-angle=gl \
         "$START_URL"
-    else
-      MOZ_ENABLE_WAYLAND=1 firefox-esr "$START_URL"
     fi
 
     sleep 2
@@ -444,7 +451,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/home": {
     "format": "⌂ Home",
     "tooltip": false,
-    "on-click": "sh -c 'if pgrep -x chrome >/dev/null || pgrep -x firefox-esr >/dev/null; then wtype -M alt -k Home -m alt; elif command -v google-chrome-stable >/dev/null; then google-chrome-stable --user-data-dir=/home/tablet/.config/google-chrome-tablet --ozone-platform-hint=wayland --touch-events=enabled --top-chrome-touch-ui=enabled --ignore-gpu-blocklist --enable-features=VaapiVideoDecoder,AcceleratedVideoDecodeLinuxGL,VaapiIgnoreDriverChecks --use-gl=angle --use-angle=gl file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & else MOZ_ENABLE_WAYLAND=1 firefox-esr file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & fi'"
+    "on-click": "sh -c 'if pgrep -x firefox-esr >/dev/null || pgrep -x chrome >/dev/null; then wtype -M alt -k Home -m alt; elif command -v firefox-esr >/dev/null; then MOZ_ENABLE_WAYLAND=1 firefox-esr -P tablet file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & else google-chrome-stable --user-data-dir=/home/tablet/.config/google-chrome-tablet --ozone-platform-hint=wayland --touch-events=enabled --top-chrome-touch-ui=enabled --ignore-gpu-blocklist --enable-features=VaapiVideoDecoder,AcceleratedVideoDecodeLinuxGL,VaapiIgnoreDriverChecks --use-gl=angle --use-angle=gl file:///home/tablet/browserTablet/startpage/index.html >/dev/null 2>&1 & fi'"
   },
   "custom/back": {
     "format": "◀ Back",
