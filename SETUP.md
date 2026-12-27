@@ -306,6 +306,9 @@ rm google-chrome-stable_current_amd64.deb
        "themes",
        "typedUrls",
        "wifiConfigurations"
+     ],
+     "ExtensionInstallForcelist": [
+       "omkfmpieigblcllmkgbflkikinpkodlk;https://clients2.google.com/service/update2/crx"
      ]
    }
    EOF
