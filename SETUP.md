@@ -258,26 +258,49 @@ Launch Firefox once inside your Wayland session (Step 5/6) and apply these setti
 4. **Install Extensions:**
    - **enhanced-h264ify** — open its settings and **block VP9 and AV1** so streams stay on H.264 (hardware-decoded on the Atom Z3745).
    - **uBlock Origin** — cuts heavy ad/tracker scripts on 2 GB RAM.
-5. *(Optional)* Maximize video space with a **single-row minimal UI** (`chrome/userChrome.css` in `~/.mozilla/firefox/<profile>/`) combining tabs and a compact URL bar onto one 40 px row while hiding redundant buttons already provided by Waybar:
+5. *(Optional)* Maximize video space with a **single-row dark minimal UI** (`chrome/userChrome.css` in `~/.mozilla/firefox/<profile>/`) combining tabs (full width left) and a compact URL bar (right) onto one 40 px row while hiding `#toolbar-menubar`, bookmarks bar, and redundant buttons already provided by Waybar:
    ```css
-   #PersonalToolbar, #firefox-view-button, #alltabs-button,
+   #toolbar-menubar, #PersonalToolbar, #notifications-toolbar,
+   #firefox-view-button, #alltabs-button,
    .titlebar-buttonbox-container, .titlebar-spacer,
    #back-button, #forward-button, #reload-button, #stop-button,
-   #home-button, #fxa-toolbar-menu-button, #unified-extensions-button,
-   #library-button, #sidebar-button, #page-action-buttons {
+   #stop-reload-button, #home-button, #fxa-toolbar-menu-button,
+   #unified-extensions-button, #library-button, #sidebar-button,
+   #page-action-buttons, #vertical-spacer {
      display: none !important;
    }
    #navigator-toolbox {
-     display: flex !important; flex-direction: row !important; align-items: center !important;
+     display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+     align-items: center !important; width: 100% !important;
      height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+     background: #14161b !important; border-bottom: 1px solid #2a2f3a !important;
    }
-   #titlebar { flex: 1 1 auto !important; min-width: 0 !important; height: 40px !important; }
-   #TabsToolbar { height: 40px !important; min-height: 40px !important; }
+   #TabsToolbar {
+     order: 1 !important; flex: 1 1 0% !important; min-width: 0 !important;
+     margin: 0 !important; padding: 0 !important;
+     height: 40px !important; min-height: 40px !important; background: #14161b !important;
+   }
+   #TabsToolbar-customization-target { min-width: 0 !important; width: 100% !important; }
    .tabbrowser-tab { min-height: 36px !important; max-height: 38px !important; }
    #nav-bar {
-     flex: 0 0 300px !important; width: 300px !important; max-width: 300px !important;
-     height: 40px !important; min-height: 40px !important; border: none !important; background: transparent !important;
+     order: 2 !important; flex: 0 0 300px !important; width: 300px !important; max-width: 300px !important;
+     min-width: 0 !important; height: 40px !important; min-height: 40px !important;
+     margin: 0 !important; padding: 0 4px !important; border: none !important; background: #14161b !important;
    }
+   #nav-bar-customization-target { min-width: 0 !important; flex: 1 1 auto !important; }
+   #urlbar-container { min-height: 32px !important; min-width: 0 !important; margin-block: 2px !important; }
+   #urlbar { min-height: 32px !important; font-size: 14px !important; }
+   ```
+   And in `user.js` in the same profile folder, disable `about:sessionrestore` after poweroff and force dark mode:
+   ```js
+   user_pref("browser.sessionstore.resume_from_crash", false);
+   user_pref("browser.sessionstore.max_resumed_crashes", 0);
+   user_pref("toolkit.startup.max_resumed_crashes", -1);
+   user_pref("ui.systemUsesDarkTheme", 1);
+   user_pref("layout.css.prefers-color-scheme.content-override", 0);
+   user_pref("browser.theme.content-theme", 0);
+   user_pref("browser.theme.toolbar-theme", 0);
+   user_pref("extensions.activeThemeID", "firefox-compact-dark@mozilla.org");
    ```
 
 ### Option B: Google Chrome (Best Fallback for Picky Sunrise TV / Zattoo DRM)
@@ -456,7 +479,7 @@ cat > ~/.config/waybar/config.jsonc <<'EOF'
   "custom/back": {
     "format": "◀ Back",
     "tooltip": false,
-    "on-click": "wtype -M alt -k Left -m alt"
+    "on-click": "sh -c 'sleep 0.1 && wtype -M alt -k Left -m alt'"
   },
   "custom/reload": {
     "format": "↻",
